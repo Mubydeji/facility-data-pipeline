@@ -1,7 +1,8 @@
 # facility-data-pipeline
 
 A data pipeline for health facility stock, survey and indicator data. It runs on made-up data
-and ends with clean tables, 29 data tests and a report of what it rejected and why.
+and ends with clean tables, 31 data tests and a report of what it rejected and why. It loads in
+steps, refuses files whose columns change, and runs on a schedule.
 
 ```
 make all
@@ -15,8 +16,10 @@ dbt and DuckDB, runs every test and writes `outputs/report.md`. It needs Python 
 - `generator/`: a seeded generator. Same seed, same files. It plants known errors and writes
   a count of each to `_planted_errors.json`.
 - `dbt/`: the models (staging, then marts), the data tests and one seed.
+- `contracts/` and `scripts/check_contract.py`: the columns each raw file must have.
 - `scripts/report.py`: compares planted errors with errors found.
-- `tests/`: 13 pytest tests, including the ones that run the whole pipeline.
+- `tests/`: 25 pytest tests, including the ones that run the whole pipeline.
+- `.github/workflows/scheduled-run.yml`: runs the pipeline every Monday.
 - `docs/design.md`: the design, the rules and what "done" means.
 
 ## Result
@@ -29,13 +32,26 @@ Every row matches.
 
 ## Proof that the tests catch errors
 
-Passing tests prove little unless a bad row can make them fail. `tests/test_pipeline.py` does
-two things on a copy of the data:
+Passing tests prove little unless bad data can make them fail. `tests/test_pipeline.py` breaks a
+copy of the data four ways and checks that the build fails on the right test each time:
 
-1. It adds a later stock report with negative stock issued. The build fails on
-   `assert_no_negative_stock`.
-2. It adds a register entry in an area that does not exist. The build fails on the
-   `accepted_values` test for `lga_code`.
+1. A later stock report with negative stock issued: `assert_no_negative_stock`.
+2. A register entry in an area that does not exist: the `accepted_values` test for `lga_code`.
+3. Every June stock report removed: `assert_all_months_have_normal_volume`.
+4. Nothing submitted after October: `assert_stock_is_fresh`.
+
+## Loading in steps
+
+The two fact tables (`fct_stock_monthly`, `fct_survey_visit`) are incremental: a run adds only
+rows at or after the newest row already loaded, and a row seen twice is replaced, not added.
+`tests/test_incremental.py` loads the data in two steps, then loads it once in full, and checks
+the tables are identical. It then runs the pipeline again with no new data and checks nothing
+changes.
+
+The raw files are checked first (`make contract`). A renamed, missing, extra or reordered column
+stops the build with a message that names the file and the column. `dim_facility` and
+`fct_stock_monthly` also carry a dbt model contract, so a change in a column name or type fails
+the build.
 
 ## What broke while building it
 
@@ -55,6 +71,10 @@ two things on a copy of the data:
 - Versions are pinned in `requirements.lock`: dbt-core 1.12.8, dbt-duckdb 1.12.0, DuckDB 2.0.1.
   dbt v2 is still a release candidate and is not used.
 - CI runs on Python 3.12 only.
+- The incremental rule uses the submission date. A report that arrives after a later one has
+  already been loaded, and carries an older date, would be missed until the next full refresh.
+- The scheduled run reads the same made-up files every time. It shows the schedule, the alert
+  on a failed test and the report. It does not read a live feed.
 
 ## Sources
 

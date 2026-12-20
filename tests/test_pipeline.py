@@ -115,9 +115,34 @@ def edit_register(raw: Path):
         csv.writer(handle).writerow(row)
 
 
+def edit_drop_a_month(raw: Path):
+    # The feed lost every stock report for June.
+    path = raw / "stock_reports.csv"
+    with path.open(encoding="utf-8", newline="") as handle:
+        rows = list(csv.reader(handle))
+    kept = [rows[0]] + [r for r in rows[1:] if r[2] != "2025-06"]
+    with path.open("w", encoding="utf-8", newline="") as handle:
+        csv.writer(handle).writerows(kept)
+
+
+def edit_stop_the_feed(raw: Path):
+    # The feed stopped: nothing was submitted after October.
+    path = raw / "stock_reports.csv"
+    with path.open(encoding="utf-8", newline="") as handle:
+        rows = list(csv.reader(handle))
+    kept = [rows[0]] + [r for r in rows[1:] if r[9] <= "2025-11-30"]
+    with path.open("w", encoding="utf-8", newline="") as handle:
+        csv.writer(handle).writerows(kept)
+
+
 @pytest.mark.parametrize(
     ("edit", "failing_test"),
-    [(edit_stock, "assert_no_negative_stock"), (edit_register, "accepted_values_dim_facility_lga_code")],
+    [
+        (edit_stock, "assert_no_negative_stock"),
+        (edit_register, "accepted_values_dim_facility_lga_code"),
+        (edit_drop_a_month, "assert_all_months_have_normal_volume"),
+        (edit_stop_the_feed, "assert_stock_is_fresh"),
+    ],
 )
 def test_a_seeded_bad_row_makes_the_tests_fail(tmp_path, clean, edit, failing_test):
     raw = tmp_path / "raw"

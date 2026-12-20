@@ -1,3 +1,10 @@
+{{ config(
+    materialized='incremental',
+    unique_key=['facility_id', 'report_month', 'commodity'],
+    incremental_strategy='delete+insert',
+    on_schema_change='fail'
+) }}
+
 -- One row per facility, month and commodity: the latest submission, for known facilities only.
 select
     s.report_id,
@@ -21,3 +28,7 @@ select
 from {{ ref('stg_stock_report') }} s
 inner join {{ ref('dim_facility') }} d on d.facility_id = s.facility_id
 where s.submission_rank = 1
+{% if is_incremental() %}
+  -- Only rows at or after the newest row already loaded. The same row twice is replaced, not added.
+  and s.submitted_date >= (select coalesce(max(submitted_date), date '1900-01-01') from {{ this }})
+{% endif %}

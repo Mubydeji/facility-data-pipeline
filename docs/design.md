@@ -39,7 +39,7 @@ generator (seeded)  ->  data/raw/*.csv
                       dbt marts (tables):  dim_facility, fct_stock_monthly, fct_survey_visit,
                               |            fct_indicator_monthly, rejected_records,
                               |            mart_stock_audit, mart_lga_summary
-                      dbt tests (29)  ->  pass or the build fails
+                      dbt tests (31)  ->  pass or the build fails
                               |
                       scripts/report.py  ->  outputs/report.md
 ```
@@ -56,6 +56,17 @@ generator (seeded)  ->  data/raw/*.csv
   `reconciles` empty. One exception: positive tests above tests run cannot be true, so the
   positive count is set to empty and `positive_exceeds_tests` is set.
 - Nothing is dropped without a row in `rejected_records`.
+
+## Running it safely
+
+- Contract: `scripts/check_contract.py` compares each raw file's columns with
+  `contracts/raw_files.json` before dbt starts.
+- Incremental loads: the two fact tables use dbt's `delete+insert` strategy with a key of
+  facility, month and commodity. The filter is `>=` on the newest date already loaded, so the
+  boundary day is read again and replaced. A rerun is safe.
+- Freshness and volume: `assert_stock_is_fresh` and `assert_all_months_have_normal_volume`
+  fail when the feed stops or a month is short.
+- Schedule: `scheduled-run.yml` runs `make all` every Monday.
 
 ## What done means
 

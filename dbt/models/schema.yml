@@ -8,30 +8,47 @@ seeds:
 
 models:
   - name: dim_facility
+    config:
+      contract:
+        enforced: true
     columns:
       - name: facility_id
+        data_type: varchar
         data_tests: [unique, not_null]
+      - name: facility_name
+        data_type: varchar
       - name: lga_code
+        data_type: varchar
         data_tests:
           - not_null
           - accepted_values:
               arguments:
                 values: [LGA_A, LGA_B, LGA_C, LGA_D, LGA_E, LGA_F]
       - name: facility_type
+        data_type: varchar
         data_tests:
           - accepted_values:
               arguments:
                 values: [Health post, Dispensary, Primary health centre, Comprehensive health centre]
+      - name: ownership
+        data_type: varchar
+      - name: registered_date
+        data_type: date
 
   - name: fct_stock_monthly
+    config:
+      contract:
+        enforced: true
     data_tests:
       - unique_combination:
           arguments:
             columns: [facility_id, report_month, commodity]
     columns:
       - name: report_id
+        data_type: varchar
         data_tests: [unique, not_null]
       - name: facility_id
+        data_type: varchar
         data_tests:
           - not_null
           - relationships:
@@ -39,14 +56,35 @@ models:
                 to: ref('dim_facility')
                 field: facility_id
       - name: report_month
+        data_type: date
         data_tests: [not_null]
       - name: commodity
+        data_type: varchar
         data_tests:
           - accepted_values:
               arguments:
                 values: [AL, RDT, OXYTOCIN, ORS, ZINC]
+      - name: opening_balance
+        data_type: integer
+      - name: received
+        data_type: integer
+      - name: issued
+        data_type: integer
+      - name: closing_balance
+        data_type: integer
+      - name: expected_closing
+        data_type: integer
+      - name: reconciles
+        data_type: boolean
       - name: submitted_date
+        data_type: date
         data_tests: [not_null]
+      - name: days_after_month_end
+        data_type: bigint
+      - name: is_late
+        data_type: boolean
+      - name: is_stockout
+        data_type: boolean
 
   - name: fct_survey_visit
     data_tests:

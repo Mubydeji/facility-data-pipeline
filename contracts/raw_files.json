@@ -1,0 +1,6 @@
+{
+  "facility_register": ["facility_id", "facility_name", "lga_code", "facility_type", "ownership", "registered_date", "updated_date"],
+  "stock_reports": ["report_id", "facility_id", "report_month", "commodity", "unit", "opening_balance", "received", "issued", "closing_balance", "submitted_date"],
+  "survey_submissions": ["submission_id", "facility_id", "visit_date", "enumerator_code", "commodity", "observed_count"],
+  "indicators": ["org_unit", "period", "data_element", "value", "last_updated"]
+}

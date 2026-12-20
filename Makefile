@@ -9,7 +9,7 @@ DB ?= $(CURDIR)/data/pipeline.duckdb
 DBT := env RAW_DIR=$(RAW_DIR) PIPELINE_DB=$(DB) DBT_SEND_ANONYMOUS_USAGE_STATS=false \
 	$(VENV)/bin/dbt
 
-.PHONY: all venv generate build report lint test clean
+.PHONY: all venv generate contract build load incremental report lint test clean
 
 all: generate build report
 
@@ -23,8 +23,21 @@ $(VENV)/.installed: requirements.lock
 generate: venv
 	$(PY) -m generator.generate --out $(RAW_DIR)
 
-build: venv
+contract: venv
+	$(PY) scripts/check_contract.py --raw $(RAW_DIR)
+
+# Full refresh: start from an empty database, check the raw files, build, test.
+build: contract
 	rm -f $(DB)
+	$(DBT) build --project-dir dbt --profiles-dir dbt
+
+# Load only (no tests): used to load a first batch of data on its own.
+load: contract
+	$(DBT) seed --project-dir dbt --profiles-dir dbt
+	$(DBT) run --project-dir dbt --profiles-dir dbt
+
+# Keep the database. The two fact tables add only new rows, then every test runs.
+incremental: contract
 	$(DBT) build --project-dir dbt --profiles-dir dbt
 
 report: venv

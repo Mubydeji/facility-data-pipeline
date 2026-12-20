@@ -1,0 +1,28 @@
+name: Scheduled run
+
+# Runs the whole pipeline every Monday and on demand. If any data test fails, the run fails and
+# GitHub emails the repo owner. The report is shown on the run's summary page.
+# GitHub stops scheduled runs on a public repo after 60 days with no pushes.
+
+on:
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Run the pipeline
+        run: make all
+      - name: Show the report on the run page
+        if: always()
+        run: |
+          if [ -f outputs/report.md ]; then cat outputs/report.md >> "$GITHUB_STEP_SUMMARY"; fi
