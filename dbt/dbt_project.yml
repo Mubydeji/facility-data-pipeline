@@ -1,0 +1,19 @@
+name: facility_pipeline
+version: "1.0.0"
+config-version: 2
+profile: facility_pipeline
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+
+models:
+  facility_pipeline:
+    staging:
+      +materialized: view
+    marts:
+      +materialized: table
+
+flags:
+  send_anonymous_usage_stats: false

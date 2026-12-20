@@ -1,0 +1,100 @@
+version: 2
+
+seeds:
+  - name: commodity_units
+    columns:
+      - name: commodity
+        data_tests: [unique, not_null]
+
+models:
+  - name: dim_facility
+    columns:
+      - name: facility_id
+        data_tests: [unique, not_null]
+      - name: lga_code
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [LGA_A, LGA_B, LGA_C, LGA_D, LGA_E, LGA_F]
+      - name: facility_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [Health post, Dispensary, Primary health centre, Comprehensive health centre]
+
+  - name: fct_stock_monthly
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [facility_id, report_month, commodity]
+    columns:
+      - name: report_id
+        data_tests: [unique, not_null]
+      - name: facility_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_facility')
+                field: facility_id
+      - name: report_month
+        data_tests: [not_null]
+      - name: commodity
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [AL, RDT, OXYTOCIN, ORS, ZINC]
+      - name: submitted_date
+        data_tests: [not_null]
+
+  - name: fct_survey_visit
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [facility_id, report_month, commodity]
+    columns:
+      - name: facility_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_facility')
+                field: facility_id
+      - name: commodity
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [AL, RDT, OXYTOCIN, ORS, ZINC]
+
+  - name: fct_indicator_monthly
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [facility_id, report_month]
+    columns:
+      - name: facility_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_facility')
+                field: facility_id
+
+  - name: mart_lga_summary
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [lga_code, report_month]
+
+  - name: rejected_records
+    columns:
+      - name: reason
+        data_tests:
+          - accepted_values:
+              arguments:
+                values:
+                  - unknown_facility
+                  - superseded_submission
+                  - superseded_visit
+                  - superseded_update

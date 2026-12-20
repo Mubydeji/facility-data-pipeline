@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Lint and test (the tests run the whole pipeline)
+        run: make test
+
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Install gitleaks (pinned, checksum checked)
+        run: scripts/install_gitleaks.sh "$HOME/.local/bin" && echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Scan full history for secrets
+        run: gitleaks detect --source . --log-opts="--all" --redact --config .gitleaks.toml
+      - name: Check no AI tool is named as author or contributor
+        run: scripts/check_authors.sh
+
+  fresh-clone:
+    needs: [test, security]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Clone the repo fresh and run one command
+        run: |
+          git clone "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" fresh
+          cd fresh
+          git checkout "$GITHUB_SHA"
+          make all
+      - name: The report must not change when the pipeline runs again
+        run: |
+          cd fresh
+          git diff --exit-code outputs/report.md

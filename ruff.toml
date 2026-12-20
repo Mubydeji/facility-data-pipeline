@@ -1,0 +1,12 @@
+line-length = 120
+target-version = "py312"
+
+[lint]
+select = ["E", "F", "I", "B", "S"]
+
+[lint.per-file-ignores]
+# The generator is a seeded simulation. random is right for it and has no security use.
+"generator/*" = ["S311"]
+# Test queries only use paths made by the test itself.
+"tests/*" = ["S101", "S603", "S607", "S608"]
+"scripts/report.py" = ["S608"]

@@ -1,0 +1,7 @@
+facility_pipeline:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: "{{ env_var('PIPELINE_DB') }}"
+      threads: 2
