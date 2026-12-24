@@ -1,4 +1,4 @@
-# facility-data-pipeline
+# Cleaning health facility records
 
 A data pipeline for health facility stock, survey and indicator data. It runs on made-up data
 and ends with clean tables, 31 data tests and a report of what it rejected and why. It loads in
@@ -30,7 +30,7 @@ facilities that are not in the register. It also fixed 192 badly typed facility 
 table of planted errors against errors found is in [outputs/report.md](outputs/report.md).
 Every row matches.
 
-## Proof that the tests catch errors
+## Checking that the tests catch errors
 
 Passing tests prove little unless bad data can make them fail. `tests/test_pipeline.py` breaks a
 copy of the data four ways and checks that the build fails on the right test each time:
@@ -40,7 +40,7 @@ copy of the data four ways and checks that the build fails on the right test eac
 3. Every June stock report removed: `assert_all_months_have_normal_volume`.
 4. Nothing submitted after October: `assert_stock_is_fresh`.
 
-## Loading in steps
+## Adding new data
 
 The two fact tables (`fct_stock_monthly`, `fct_survey_visit`) are incremental: a run adds only
 rows at or after the newest row already loaded, and a row seen twice is replaced, not added.
@@ -53,7 +53,7 @@ stops the build with a message that names the file and the column. `dim_facility
 `fct_stock_monthly` also carry a dbt model contract, so a change in a column name or type fails
 the build.
 
-## What broke while building it
+## Problems I fixed while building it
 
 - A test counted `F90` (a facility with a badly typed id) as an unknown facility, because the
   code starts with F9. The test was wrong, not the pipeline. It now reads the number in the id.
